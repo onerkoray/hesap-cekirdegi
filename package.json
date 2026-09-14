@@ -1,0 +1,61 @@
+{
+  "name": "hesap-cekirdegi",
+  "version": "1.0.1",
+  "description": "Turkiye mevzuatina gore bordro, tazminat, emeklilik, kira geliri, vergi ve kredi hesaplari. Bagimliliksiz; tarayicida ve Node.js'te ayni kodla calisir. Payroll and tax calculation core for Turkish legislation - dependency-free and test-pinned.",
+  "keywords": [
+    "turkey",
+    "turkiye",
+    "payroll",
+    "bordro",
+    "maas",
+    "salary",
+    "tax",
+    "vergi",
+    "sgk",
+    "kidem-tazminati",
+    "severance",
+    "gelir-vergisi",
+    "income-tax",
+    "kredi",
+    "finance",
+    "turkish"
+  ],
+  "license": "MIT",
+  "author": "Koray Oner (https://korayoner.dev/)",
+  "homepage": "https://korayoner.dev/bordro/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onerkoray/hesap-cekirdegi.git"
+  },
+  "bugs": {
+    "url": "https://github.com/onerkoray/hesap-cekirdegi/issues"
+  },
+  "type": "commonjs",
+  "exports": {
+    "./package.json": "./package.json",
+    "./*": "./*"
+  },
+  "files": [
+    "birikim",
+    "bordro",
+    "emniyet",
+    "ev-kira",
+    "fatura",
+    "finans",
+    "fire",
+    "kama",
+    "keymint",
+    "kredi",
+    "ucret-kar-payi",
+    "zam",
+    "README.md",
+    "LICENSE",
+    "test-all.js"
+  ],
+  "scripts": {
+    "test": "node test-all.js"
+  },
+  "engines": {
+    "node": ">=12"
+  }
+}
