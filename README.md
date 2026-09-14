@@ -12,7 +12,7 @@ hesaplar. Tarayıcıda ve Node.js'te aynı kodla çalışır.
 > legislation: gross-to-net salary, severance and notice pay, pension,
 > rental income tax, credit cost and more. No dependencies, no build
 > step; the same code runs in the browser and in Node.js. Legal
-> parameters are kept in one place per year and pinned by 1713
+> parameters are kept in one place per year and pinned by 1728
 > tests. MIT licensed.
 
 ## Kurulum
@@ -98,7 +98,7 @@ arşivi ve teklif→fatura dönüşümü.
 
 ```
 node bordro/test.js                 # 126 test
-node bordro/cikis-test.js           # 118 test
+node bordro/cikis-test.js           # 133 test
 node bordro/calisma-bicimi-test.js  # 75 test
 node kredi/test.js                  # 64 test
 node fatura/test.js                 # 78 test
@@ -122,7 +122,7 @@ node finans/profil-kopru-test.js    # 47 test
 node keymint/sifre-test.js          # 61 test
 ```
 
-Toplam **1713 test**. Bordro tarafındaki en güçlü referans şudur: brüt
+Toplam **1728 test**. Bordro tarafındaki en güçlü referans şudur: brüt
 asgari ücret girildiğinde motorun ürettiği net, Asgari Ücret Tespit
 Komisyonu'nun ilan ettiği resmî net asgari ücrete eşit olmalıdır. Bu, tarife +
 SGK + istisna + damga zincirinin tamamını tek seferde doğrular ve kapsanan her
