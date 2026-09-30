@@ -12,7 +12,7 @@ hesaplar. Tarayıcıda ve Node.js'te aynı kodla çalışır.
 > legislation: gross-to-net salary, severance and notice pay, pension,
 > rental income tax, credit cost and more. No dependencies, no build
 > step; the same code runs in the browser and in Node.js. Legal
-> parameters are kept in one place per year and pinned by 1728
+> parameters are kept in one place per year and pinned by 1766
 > tests. MIT licensed.
 
 ## Kurulum
@@ -97,9 +97,9 @@ arşivi ve teklif→fatura dönüşümü.
 ## Testler
 
 ```
-node bordro/test.js                 # 126 test
+node bordro/test.js                 # 173 test
 node bordro/cikis-test.js           # 133 test
-node bordro/calisma-bicimi-test.js  # 75 test
+node bordro/calisma-bicimi-test.js  # 77 test
 node kredi/test.js                  # 64 test
 node fatura/test.js                 # 78 test
 node fatura/arsiv-test.js           # 81 test
@@ -109,7 +109,7 @@ node finans/enflasyon-test.js       # 32 test
 node finans/dagitim-test.js         # 26 test
 node finans/erken-kapatma-test.js   # 37 test
 node bordro/emeklilik-test.js       # 20 test
-node bordro/gmsi-test.js            # 44 test
+node bordro/gmsi-test.js            # 59 test
 node bordro/borc-test.js            # 28 test
 node bordro/ek-odeme-test.js        # 63 test
 node finans/nakit-akisi-test.js     # 69 test
@@ -119,10 +119,9 @@ node finans/ikiz-test.js            # 82 test
 node finans/hedef-test.js           # 43 test
 node finans/karar-test.js           # 45 test
 node finans/profil-kopru-test.js    # 47 test
-node keymint/sifre-test.js          # 61 test
 ```
 
-Toplam **1728 test**. Bordro tarafındaki en güçlü referans şudur: brüt
+Toplam **1766 test**. Bordro tarafındaki en güçlü referans şudur: brüt
 asgari ücret girildiğinde motorun ürettiği net, Asgari Ücret Tespit
 Komisyonu'nun ilan ettiği resmî net asgari ücrete eşit olmalıdır. Bu, tarife +
 SGK + istisna + damga zincirinin tamamını tek seferde doğrular ve kapsanan her
@@ -137,7 +136,7 @@ Hesapların adım adım açıklaması, kullanılan yasal parametreler ve dayanak
 
 ## Sürüm
 
-Bordro Motoru **1.0.1** · Kapsanan yıllar: ?-?
+Bordro Motoru **1.2.0** · Kapsanan yıllar: ?-?
 
 ## Lisans
 

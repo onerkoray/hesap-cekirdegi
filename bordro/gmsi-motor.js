@@ -122,14 +122,52 @@
     /* --- işyeri kirası beyan sınırı -------------------------------------
        Tevkifata tabi işyeri kirası, beyan sınırının altındaysa beyan
        edilmez ve kesilen stopaj nihai vergi olur. Sınır aşılırsa TAMAMI
-       beyana girer; sınır bir muafiyet değil, eşiktir. */
-    var isyeriBeyanaGirer = isyeri > K.isyeriBeyanSiniri;
+       beyana girer; sınır bir muafiyet değil, eşiktir.
+
+       SINIR DA PARAMETRE DEĞİL. GVK m.86/1-c onu "103 üncü maddede yazılı
+       tarifenin ikinci gelir diliminde yer alan tutar" diye tanımlıyor,
+       yani dilimler[1][0]. Bir süre 400.000 olarak elle yazılıydı: 2026
+       için doğru, ama tarife her yıl yeniden değerlemeyle kaydığı için
+       2027'de yerinde donacaktı — üst sınırın 2023'te yaşadığı bayatlamanın
+       aynısı, üstelik onu anlatan yorumun on satır altında. */
+    var isyeriBeyanSiniri = P.dilimler[1][0];
+
+    /* ÖLÇÜT KİRANIN KENDİSİ DEĞİL, VERGİYE TÂBİ GELİR TOPLAMI.
+       Madde "vergiye tâbi gelir toplamının ... aşmaması koşuluyla" diyor.
+       Motor bir süre kirayı TEK BAŞINA ölçtü ve diğer geliri tamamen yok
+       saydı: 350.000 TL işyeri kirası + 5.000.000 TL diğer gelirde "beyan
+       edilmez" diyordu. Hata güvensiz yöndeydi -- beyan etmesi gerekene
+       etme demek.
+
+       KİRA BU TOPLAMA BRÜT TUTARIYLA GİRİYOR. Bir ara "gelir" GVK m.1'de
+       safi tanımlandığı için giderler düşülmüş tutarın ölçülmesi gerektiği
+       düşünüldü ve motor iki okumanın birleşimini alıyordu. GİB rehberi ve
+       yerleşik uygulama bunu çözdü: tevkifata tabi işyeri kirasında beyan
+       sınırı kiranın BRÜT tutarıyla karşılaştırılıyor. Birleşim kalktı;
+       kural tek ve kaynaklı.
+
+       Yeni kural eskisinden DAHA SIKI: birleşimde 350.000 TL kira +
+       60.000 TL diğer gelir hala "beyan etme" tarafinda kaliyordu
+       (brüt 350.000 haddin altında, götürü sonrası safi toplam 357.500
+       de öyle), oysa toplam 410.000 TL ile haddin üstünde.
+
+       m.21'in üst sınır testi bambaşka: o kanunun kendi sözüyle GAYRİ
+       SAFİ'dir ve yukarıda öyle uygulanıyor. İki test aynı değildir.
+
+       Ücret tarafı da başka çalışır: maddenin parantezi çok işverenli ücret
+       için ayrı bir ölçüt koyuyor (birinciden sonrakilerin toplamı), o da
+       makaleler/iki-isten-maas-beyanname-siniri/beyan.js içinde. */
+    var vergiyeTabiToplam = isyeri + diger;
+    var isyeriBeyanaGirer = isyeri > 0 && vergiyeTabiToplam > isyeriBeyanSiniri;
     var isyeriMatrah = isyeriBeyanaGirer ? isyeri : 0;
     var isyeriStopaj = isyeriBeyanaGirer ? isyeri * K.isyeriStopaji : 0;
 
     if (isyeri > 0 && !isyeriBeyanaGirer) {
-      notlar.push("İşyeri kiranız " + K.isyeriBeyanSiniri.toLocaleString("tr-TR") +
-        " TL beyan sınırının altında; beyan edilmez, kesilen stopaj nihai vergidir.");
+      notlar.push("İşyeri kiranız ve diğer vergiye tâbi gelirlerinizin toplamı (" +
+        Math.round(vergiyeTabiToplam).toLocaleString("tr-TR") + " TL) " +
+        isyeriBeyanSiniri.toLocaleString("tr-TR") + " TL beyan sınırının altında; " +
+        "işyeri kirası beyan edilmez, kesilen stopaj nihai vergidir " +
+        "(GVK m.86/1-c).");
     }
 
     /* --- iki gider yöntemi ---------------------------------------------- */
@@ -160,6 +198,7 @@
     var gercekY = yontem("Gerçek gider", Math.min(gercek, konutKalan + isyeriMatrah), true,
       "Belgelendirilen giderler indirilir (GVK m.74).");
 
+
     var avantajli = gercekY.odenecek < goturu.odenecek ? "gercek"
       : (goturu.odenecek < gercekY.odenecek ? "goturu" : "esit");
     var fark = Math.abs(goturu.odenecek - gercekY.odenecek);
@@ -177,6 +216,9 @@
       konutKalan: yuvarla(konutKalan),
       isyeriBeyanaGirer: isyeriBeyanaGirer,
       isyeriStopaj: yuvarla(isyeriStopaj),
+      /* Ölçüte giren toplam dışa açılıyor: kararın hangi sayıdan
+         çıktığı görülebilsin, iddia denetlenebilir kalsın. */
+      vergiyeTabiToplam: yuvarla(vergiyeTabiToplam),
       digerStopaj: yuvarla(digerStopaj),
       goturu: goturu, gercek: gercekY,
       avantajli: avantajli, fark: yuvarla(fark),

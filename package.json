@@ -1,6 +1,6 @@
 {
   "name": "hesap-cekirdegi",
-  "version": "1.0.1",
+  "version": "1.2.0",
   "description": "Turkiye mevzuatina gore bordro, tazminat, emeklilik, kira geliri, vergi ve kredi hesaplari. Bagimliliksiz; tarayicida ve Node.js'te ayni kodla calisir. Payroll and tax calculation core for Turkish legislation - dependency-free and test-pinned.",
   "keywords": [
     "turkey",
@@ -36,16 +36,19 @@
     "./*": "./*"
   },
   "files": [
+    "basabas-hesaplama",
     "birikim",
     "bordro",
+    "emeklilik-tarihi",
     "emniyet",
     "ev-kira",
     "fatura",
     "finans",
     "fire",
     "kama",
-    "keymint",
+    "kart-borcu",
     "kredi",
+    "nakit-koprusu",
     "ucret-kar-payi",
     "zam",
     "README.md",

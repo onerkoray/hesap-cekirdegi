@@ -141,32 +141,142 @@ ok("Ücret tarifesinde 500.000'de de %27", B.dilimOrani(500000, B.parametre(2026
 ok("1.200.000'de tarifeler ayrışır: ücret dışı %35, ücret %27",
   B.dilimOrani(1200000, ud) === 0.35 && B.dilimOrani(1200000, B.parametre(2026).dilimler) === 0.27);
 
-/* 10 — Her yıl için parametre bütünlüğü */
+/* 10 — Her yıl için parametre bütünlüğü
+
+   NEDEN BU KADAR AYRINTILI
+   ------------------------
+   Bu blok bir yıl eklenirken açılan kapıdır. Yeni yılın rakamları elle
+   giriliyor ve yanlış girilen bir parametre SESSİZ: site hesaplamaya devam
+   eder, yalnızca yanlış hesaplar. Buradaki denetimler "şu sayı şudur"
+   demiyor — sayıları bilmiyoruz. Yapının kanunla tutarlı olduğunu söylüyor.
+
+   Somut olay: 2026'da SGK tavanı asgari ücretin 9 katına çıktı (önceki
+   bütün yıllarda 7,5). Doğru girilmişti, ama bunu anlamak parametre
+   dosyasını okumayı gerektirdi; hiçbir test ilişkiyi bağlamıyordu. Aynı
+   alan bir sonraki yıl eski katsayıyla yazılsaydı test yeşil kalırdı. */
 baslik("Parametre bütünlüğü");
+
+/* Sayısal alanların hepsi sonlu olmalı: undefined/NaN karşılaştırmaları
+   sessizce false döner ve denetimi kandırır. */
+function sayi(v) { return typeof v === "number" && isFinite(v); }
+
 B.yillar().forEach(function (yil) {
   var P = B.parametre(yil), sorun = [];
+
+  /* --- tarife ---------------------------------------------------------- */
   if (!P.dilimler || P.dilimler.length < 2) sorun.push("dilimler");
-  if (P.dilimler[P.dilimler.length - 1][0] !== null) sorun.push("son dilim açık uçlu değil");
+  else {
+    if (P.dilimler[P.dilimler.length - 1][0] !== null) sorun.push("son dilim açık uçlu değil");
+    P.dilimler.forEach(function (d, i) {
+      var son = i === P.dilimler.length - 1;
+      if (!son && !(sayi(d[0]) && d[0] > 0)) sorun.push((i + 1) + ". dilim eşiği sayı değil");
+      if (!(sayi(d[1]) && d[1] > 0 && d[1] < 1)) sorun.push((i + 1) + ". dilim oranı geçersiz");
+      if (i > 0) {
+        var onc = P.dilimler[i - 1];
+        /* Eşikler ve oranlar artan olmalı: tarife kümülatif okunuyor,
+           sırası bozuk bir tarife yanlış dilim seçtirir. */
+        if (!son && !(d[0] > onc[0])) sorun.push((i + 1) + ". eşik artmıyor");
+        if (!(d[1] > onc[1])) sorun.push((i + 1) + ". oran artmıyor");
+      }
+    });
+  }
+
+  /* Ücret dışı tarife: aynı uzunluk, aynı oranlar, eşikleri ücret
+     tarifesini AŞAMAZ (2026'da üçüncü dilim 1.000.000 / 1.500.000). */
+  if (P.dilimlerUcretDisi) {
+    var ud = P.dilimlerUcretDisi;
+    if (ud.length !== P.dilimler.length) sorun.push("ücret dışı tarife uzunluğu");
+    else ud.forEach(function (d, i) {
+      var u = P.dilimler[i];
+      if (d[1] !== u[1]) sorun.push((i + 1) + ". ücret dışı oran farklı");
+      if ((d[0] === null) !== (u[0] === null)) sorun.push((i + 1) + ". ücret dışı açık uç");
+      else if (d[0] !== null && d[0] > u[0]) sorun.push((i + 1) + ". ücret dışı eşik ücreti aşıyor");
+    });
+  }
+
+  /* --- asgari ücret ve prim sınırları ----------------------------------- */
   if (!P.donemler || !P.donemler.length || P.donemler[0].ay !== 1) sorun.push("donemler");
-  P.donemler.forEach(function (d) {
-    if (!(d.sgkTavan > d.asgariBrut)) sorun.push("tavan ≤ taban");
-    if (!(d.asgariNet > 0 && d.asgariNet < d.asgariBrut)) sorun.push("asgariNet");
-  });
+  else {
+    P.donemler.forEach(function (d, i) {
+      if (!(d.ay >= 1 && d.ay <= 12)) sorun.push("dönem ayı " + d.ay);
+      if (i > 0 && !(d.ay > P.donemler[i - 1].ay)) sorun.push("dönemler ay sırasında değil");
+      if (!(sayi(d.asgariBrut) && d.asgariBrut > 0)) sorun.push("asgariBrut");
+      if (!(sayi(d.asgariNet) && d.asgariNet > 0 && d.asgariNet < d.asgariBrut)) sorun.push("asgariNet");
+
+      /* İŞTE ASIL KAPI. 5510 m.82 üst sınırı alt sınırın KATI olarak
+         tanımlıyor; katsayı kanunla değişir, ilişki değişmez. Tavanı
+         katsayıdan bağımsız yazmak, ikisinin sessizce ayrışmasına izin
+         verirdi — tek doğruluk kaynağı kuralının prim tarafındaki hâli. */
+      if (!sayi(P.tavanKatsayisi) || P.tavanKatsayisi <= 0) sorun.push("tavanKatsayisi");
+      else if (!(sayi(d.sgkTavan) &&
+                 Math.abs(d.sgkTavan - d.asgariBrut * P.tavanKatsayisi) < 0.005)) {
+        sorun.push(d.ay + ". ay tavanı katsayıyla uyuşmuyor (" + d.sgkTavan +
+          " ≠ " + d.asgariBrut + " × " + P.tavanKatsayisi + ")");
+      }
+    });
+  }
+
+  /* --- kıdem tavanı ----------------------------------------------------- */
+  if (P.kidemTavanlari) {
+    P.kidemTavanlari.forEach(function (k, i) {
+      if (!(sayi(k.tutar) && k.tutar > 0)) sorun.push("kıdem tavanı tutarı");
+      if (i > 0 && !(k.ay > P.kidemTavanlari[i - 1].ay)) sorun.push("kıdem tavanları ay sırasında değil");
+    });
+  }
+
   if (P.istisnaRejimi === "agi" && !P.agiOranlari) sorun.push("agiOranlari");
   if (!P.dayanak) sorun.push("dayanak");
   ok(yil + " parametre bloğu tutarlı", sorun.length === 0, sorun.join(", "));
 });
 
-baslik("İşveren maliyeti ve 5 puanlık indirim");
+/* Yıllar arası tek yönlülük. Yeniden değerleme oranı negatif olmadığı
+   sürece ne asgari ücret ne de dilim eşikleri nominal olarak geriler;
+   gerilemişse yanlış yıla yazılmış bir rakam vardır. */
+(function () {
+  var sirali = B.yillar().slice().sort(function (a, b) { return a - b; });
+  for (var i = 1; i < sirali.length; i++) {
+    var onc = B.parametre(sirali[i - 1]), sim = B.parametre(sirali[i]), sorun = [];
+    if (!(sim.donemler[0].asgariBrut > onc.donemler[0].asgariBrut)) sorun.push("asgari ücret gerilemiş");
+    for (var j = 0; j < Math.min(onc.dilimler.length, sim.dilimler.length); j++) {
+      if (onc.dilimler[j][0] === null || sim.dilimler[j][0] === null) continue;
+      if (sim.dilimler[j][0] < onc.dilimler[j][0]) sorun.push((j + 1) + ". eşik gerilemiş");
+    }
+    ok(sirali[i] + " bir önceki yıla göre tutarlı", sorun.length === 0, sorun.join(", "));
+  }
+})();
+
+baslik("İşveren maliyeti ve m.81/ı prim indirimi");
 (function () {
   var a = B.hesaplaYil(60000, 2026).aylar[0];
-  var t = B.hesaplaYil(60000, 2026, { tesvik5Puan: true }).aylar[0];
+  var t = B.hesaplaYil(60000, 2026, { tesvik: "genel" }).aylar[0];
+  var im = B.hesaplaYil(60000, 2026, { tesvik: "imalat" }).aylar[0];
   var o = B.parametre(2026).oranlar;
+  ok("2026 imalat dışı indirim 2 puan", yakin(a.isverenSgk - t.isverenSgk, a.primEsas * 0.02, 0.01));
+  ok("2026 imalat indirimi 5 puan", yakin(a.isverenSgk - im.isverenSgk, a.primEsas * 0.05, 0.01));
+  ok("Eski ad tesvik5Puan imalat sayılır",
+     yakin(B.hesaplaYil(60000, 2026, { tesvik5Puan: true }).aylar[0].isverenSgk, im.isverenSgk, 1e-9));
+  /* ÇSGB "asgari ücretin işverene maliyeti" tabloları: işveren payı ve
+     indirim yıl yıl bu tablolarla aynı çıkmalı. İlk sürüm 2026 oranını
+     bütün yıllara yazmıştı (düzeltme günlüğü, 2026-09-25). */
+  function maliyet(yil, ay, sec) {
+    var P = B.parametre(yil);
+    return B.hesaplaYil(B.donem(P, ay).asgariBrut, yil, sec).aylar[ay - 1].isverenMaliyeti;
+  }
+  ok("ÇSGB 2025: indirimli (5 puan, Ocak) maliyet 30.621,48 TL", yakin(maliyet(2025, 1, { tesvik: "genel" }), 30621.48, 0.01));
+  ok("ÇSGB 2025: teşviksiz işveren payı %20,75", yakin(B.oranlarAy(B.parametre(2025), 6).sgkIsveren, 0.2075, 1e-12));
+  ok("2025 Şubat'tan imalat dışı 4 puan (7538 s.K.)",
+     B.tesvikOrani(B.oranlarAy(B.parametre(2025), 1), { tesvik: "genel" }) === 0.05 &&
+     B.tesvikOrani(B.oranlarAy(B.parametre(2025), 2), { tesvik: "genel" }) === 0.04 &&
+     B.tesvikOrani(B.oranlarAy(B.parametre(2025), 12), { tesvik: "imalat" }) === 0.05);
+  ok("2024 Eylül'den kısa vadeli %2,25 (7524 s.K.)",
+     B.oranlarAy(B.parametre(2024), 8).sgkIsveren === 0.205 && B.oranlarAy(B.parametre(2024), 9).sgkIsveren === 0.2075);
+  ok("2026 teşviksiz asgari ücret maliyeti 40.874,63 TL", yakin(maliyet(2026, 1), 40874.625, 0.01));
+  ok("2020 indirimli asgari ücret maliyeti %17,5 fazlası", yakin(maliyet(2020, 1, { tesvik: "genel" }), 2943 * 1.175, 0.01));
   ok("Maliyet = brüt + işveren primleri",
      yakin(a.isverenMaliyeti, a.brut + a.isverenSgk + a.isverenIssizlik, 0.01));
   ok("İşveren SGK payı prime esas kazanç üzerinden",
      yakin(a.isverenSgk, a.primEsas * o.sgkIsveren, 0.01));
-  ok("5 puanlık indirim tam 5 puan düşürür",
+  ok("Genel indirim yılın oranı kadar düşürür",
      yakin(a.isverenSgk - t.isverenSgk, a.primEsas * o.sgkIsverenIndirim, 0.01),
      "fark: " + (a.isverenSgk - t.isverenSgk));
   ok("İndirim işsizlik işveren payına uygulanmaz",
@@ -242,6 +352,90 @@ baslik("Fazla mesai parametreleri");
      8 * f.serbestZamanFazlaCalismaKat === 12);
   ok("8 saat fazla surelerle calisma -> 10 saat izin",
      8 * f.serbestZamanFazlaSureliKat === 10);
+})();
+
+/* 1.2.0 — kıst ay, engellilik indirimi, BES otomatik katılım.
+   Beklenenler motordan değil kapalı formülden: tarife, oranlar, dönem. */
+(function () {
+  var Y = B.sonYil(), P = B.parametre(Y), d = B.donem(P, 1), o = B.oranlarAy(P, 1);
+  var CAL = o.sgkIsci + o.issizlikIsci;
+  function T(m) { return B.tarifeVergisi(m, P.dilimler); }
+
+  baslik("Kıst ay (318 Seri No'lu GVGT m.6/2)");
+  var z = B.hesaplaYil(80000, Y), g30 = B.hesaplaYil(80000, Y, { gun: 30 });
+  ok("gün: 30 seçeneksizle birebir aynı", z.aylar.every(function (a, i) {
+    return Object.keys(a).every(function (k) { return a[k] === g30.aylar[i][k]; });
+  }));
+  // PEK sınırları güne iner
+  [[5000, 10], [20000, 15], [400000, 20], [250000, 30]].forEach(function (c) {
+    var a = B.hesaplaYil(c[0], Y, { gun: c[1] }).aylar[0];
+    var bek = Math.min(Math.max(c[0], d.asgariBrut * c[1] / 30), d.sgkTavan * c[1] / 30);
+    ok(c[1] + " gün, brüt " + c[0] + ": prime esas kazanç günlük sınırlarda", yakin(a.primEsas, bek), a.primEsas + " ≠ " + bek);
+  });
+  // 16 Eylül'de işe giriş: önceki aylar sıfır, istisna yine asgari ücretin Eylül vergisi
+  var gun = [0, 0, 0, 0, 0, 0, 0, 0, 15, 30, 30, 30];
+  var r = B.hesaplaYil(gun.map(function (g) { return 100000 * g / 30; }), Y, { gun: gun });
+  ok("gün 0 olan aylarda bordro yok", r.aylar.slice(0, 8).every(function (a) {
+    return a.brut === 0 && a.net === 0 && a.sgk === 0 && a.gelirVergisi === 0 && a.isverenMaliyeti === 0;
+  }));
+  var am = d.asgariBrut * (1 - CAL);
+  ok("kıst Eylül istisnası = asgari ücretin Eylül vergisi (tam, günle orantılanmaz)",
+     yakin(r.aylar[8].istisna, T(9 * am) - T(8 * am)), r.aylar[8].istisna.toFixed(2));
+  ok("işe girişte çalışanın matrah birikimi sıfırdan başlar",
+     yakin(r.aylar[8].kumulatifMatrah, 50000 * (1 - CAL)));
+  ok("istisna menfaati hesaplanan vergiyi aşmaz (düşük kıst ücret)",
+     B.hesaplaYil(8000, Y, { gun: 7 }).aylar.every(function (a) { return a.gelirVergisi === 0 && a.istisna <= a.vergiTarife + 1e-9; }));
+  var hatali = 0;
+  [31, -1, 12.5].forEach(function (g) { try { B.hesaplaYil(50000, Y, { gun: g }); } catch (e) { hatali++; } });
+  ok("geçersiz gün sayısı reddedilir (31, −1, 12,5)", hatali === 3);
+  var agiYili = B.yillar().filter(function (y) { return B.parametre(y).istisnaRejimi === "agi"; })[0];
+  var red = false; try { B.hesaplaYil(5000, agiYili, { gun: 15 }); } catch (e) { red = true; }
+  ok(agiYili + " (AGİ) kıst ay reddedilir: kaynakla doğrulanmadı", red);
+  var hedef = gun.map(function (g) { return 60000 * g / 30; });
+  var brutler = B.nettenBruteYil(hedef, Y, { gun: gun });
+  var geri = B.hesaplaYil(brutler, Y, { gun: gun });
+  ok("netten brüte kıst ay gidiş-dönüş", geri.aylar.every(function (a, i) { return yakin(a.net, hedef[i], 0.02); }));
+
+  baslik("Engellilik indirimi (GVK m.31)");
+  B.yillar().forEach(function (y) {
+    var E = B.parametre(y).engellilik;
+    if (!E) {
+      var reddedildi = false; try { B.hesaplaYil(50000, y, { engellilik: 1 }); } catch (e) { reddedildi = true; }
+      ok(y + " tutar tanımsız: seçenek reddedilir", reddedildi);
+      return;
+    }
+    ok(y + " dereceler azalan (1. > 2. > 3.)", E[0] > E[1] && E[1] > E[2], JSON.stringify(E));
+  });
+  var yillarE = B.yillar().filter(function (y) { return B.parametre(y).engellilik; }).sort();
+  ok("tutarlar yıldan yıla artıyor", yillarE.every(function (y, i) {
+    return !i || B.parametre(y).engellilik[0] > B.parametre(yillarE[i - 1]).engellilik[0];
+  }));
+  [1, 2, 3].forEach(function (der) {
+    var brut = 100000, E = P.engellilik[der - 1];
+    var ind = B.hesaplaYil(brut, Y, { engellilik: der }), yok = B.hesaplaYil(brut, Y);
+    var M = 12 * brut * (1 - CAL);
+    var bek = T(M) - T(M - 12 * E);
+    ok(der + ". derece: yıllık vergi tasarrufu = tarife(M) − tarife(M − 12 × indirim)",
+       yakin(yok.toplam.gelirVergisi - ind.toplam.gelirVergisi, bek, 0.05),
+       (yok.toplam.gelirVergisi - ind.toplam.gelirVergisi).toFixed(2) + " ≠ " + bek.toFixed(2));
+    ok(der + ". derece: prim ve damga değişmez", yakin(ind.toplam.sgk, yok.toplam.sgk) && yakin(ind.toplam.damga, yok.toplam.damga));
+  });
+  // 7 günlük kıst ücret: matrah indirimden küçük; indirim matrahla sınırlanır, sonraki aya devretmez
+  var gunK = [7, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30];
+  var kr = B.hesaplaYil(gunK.map(function (g, i) { return i ? 100000 : 8000; }), Y, { engellilik: 1, gun: gunK }).aylar;
+  var mo = 8000 * (1 - CAL);
+  ok("indirim matrahı aşamaz (kıst ay: indirim = matrah, matrah 0)", yakin(kr[0].engellilik, mo) && yakin(kr[0].matrah, 0));
+  ok("artan indirim sonraki aya devretmez", yakin(kr[1].engellilik, P.engellilik[0]), kr[1].engellilik);
+
+  baslik("BES otomatik katılım (4632 s.K. ek m.2)");
+  var b0 = B.hesaplaYil(100000, Y), b3 = B.hesaplaYil(100000, Y, { bes: 0.03 });
+  ok("BES netten sonra kesilir: net ve vergiler aynı", b0.aylar.every(function (a, i) {
+    return a.net === b3.aylar[i].net && a.gelirVergisi === b3.aylar[i].gelirVergisi;
+  }));
+  ok("BES = prime esas kazanç × %3", b3.aylar.every(function (a) { return yakin(a.bes, a.primEsas * 0.03) && yakin(a.eleGecen, a.net - a.bes); }));
+  var t = B.hesaplaYil(d.sgkTavan * 2, Y, { bes: 0.03 }).aylar[0];
+  ok("tavan üstünde BES tavandan hesaplanır", yakin(t.bes, d.sgkTavan * 0.03));
+  ok("seçeneksiz BES sıfır, ele geçen = net", b0.aylar.every(function (a) { return a.bes === 0 && a.eleGecen === a.net; }));
 })();
 
 console.log("\n" + gecen + " geçti, " + kalan + " kaldı.");

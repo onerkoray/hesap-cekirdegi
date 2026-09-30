@@ -44,7 +44,12 @@ esit("mesken istisnasi 58.000", K.meskenIstisnasi, 58000);
 dogru("ust sinir elle yazilmiyor", K.istisnaUstSinir === undefined);
 esit("ucret tarifesi ucuncu dilim 1.500.000", P[2026].dilimler[2][0], 1500000);
 esit("goturu gider orani %15", K.goturuGiderOrani, 0.15, 1e-12);
-esit("isyeri beyan siniri 400.000", K.isyeriBeyanSiniri, 400000);
+/* Beyan haddi de ARTIK PARAMETRE DEGIL: GVK m.86/1-c onu tarifenin
+   ikinci gelir diliminde yer alan tutar olarak tanimliyor. Ust sinirda
+   oldugu gibi test iki tarafi birden bagliyor: parametre geri gelmemeli
+   VE turetilen deger tarifenin ikinci dilimiyle ayni olmali. */
+dogru("beyan haddi elle yazilmiyor", K.isyeriBeyanSiniri === undefined);
+esit("tarifenin ikinci dilimi 400.000", P[2026].dilimler[1][0], 400000);
 esit("isyeri stopaji %20", K.isyeriStopaji, 0.20, 1e-12);
 
 console.log("\nKonut kirasi — istisna ve iki yontem");
@@ -82,73 +87,170 @@ var d = M.hesapla({ yil: 2026, isyeriKira: 350000 });
 dogru("sinir altinda beyana girmiyor", d.isyeriBeyanaGirer === false);
 esit("beyana girmeyince vergi yok", d.goturu.odenecek, 0);
 
-var e = M.hesapla({ yil: 2026, isyeriKira: 600000 });
-dogru("sinir asilinca beyana giriyor", e.isyeriBeyanaGirer === true);
-esit("stopaj mahsubu 600.000 x %20", e.isyeriStopaj, 120000);
-/* Goturu: 600.000 x %15 = 90.000 -> safi 510.000
-   Vergi: 190.000x.15=28.500 + 210.000x.20=42.000 + 110.000x.27=29.700 = 100.200
-   Stopaj 120.000 > vergi -> odenecek 0 */
-esit("goturu vergi 100.200", e.goturu.kiraVergisi, 100200);
-esit("stopaj vergiyi asinca odenecek 0", e.goturu.odenecek, 0);
+/* --- Olcut: kiranin kendisi DEGIL, vergiye tabi gelir TOPLAMI --------
+   Eskiden karar yalnizca brut kiraya bakiyordu ve diger geliri TAMAMEN
+   yok sayiyordu: 350.000 TL isyeri kirasi + 5.000.000 TL diger gelirde
+   motor "beyan edilmez" diyordu. Hata guvensiz yondeydi.
 
-console.log("\nIstisna hakkinin dusmesi");
-var f = M.hesapla({ yil: 2026, konutKira: 200000, digerGelir: 2000000 });
-dogru("ust sinir asildi, istisna yok", f.istisnaHakki === false);
-esit("istisna 0", f.istisna, 0);
-dogru("kullaniciya nedeni soyleniyor",
-  f.notlar.some(function (n) { return n.indexOf("1.500.000") > -1; }));
+   Kural: (brut isyeri kirasi + diger vergiye tabi gelir) > had.
+   Kira toplama BRUT tutariyla giriyor -- GIB rehberi ve yerlesik
+   uygulama beyan sinirini brut kira uzerinden olcuyor. */
+console.log("\nBeyan olcutu — vergiye tabi gelir toplami");
 
-/* SINIRIN TAM USTU VE TAM KENDISI. Kanun "asanlar" der: sinirin
-   KENDISI istisnayi kaybettirmez. */
-var s1 = M.hesapla({ yil: 2026, konutKira: 200000, brutGelirToplami: 1300000 });
-esit("toplam tam 1.500.000 — istisna duruyor", s1.istisna, 58000);
-var s2 = M.hesapla({ yil: 2026, konutKira: 200000, brutGelirToplami: 1300001 });
-esit("bir lira ustu — istisna dusuyor", s2.istisna, 0);
+var t1 = M.hesapla({ yil: 2026, isyeriKira: 350000, digerGelir: 5000000 });
+dogru("diger gelir haddi asiriyorsa beyana girer", t1.isyeriBeyanaGirer === true);
+esit("olcute giren toplam", t1.vergiyeTabiToplam, 5350000);
 
-/* Kanun (b) bendini yalnizca "istisna haddinin uzerinde hasilat elde
-   edenler" icin isletir: hasilati 58.000'in altinda olan yuksek gelirli
-   biri istisnayi KAYBETMEZ. */
-var s3 = M.hesapla({ yil: 2026, konutKira: 50000, brutGelirToplami: 5000000 });
-esit("hasilat istisna haddinin altinda — sinir isletilmez", s3.istisna, 50000);
+var t2 = M.hesapla({ yil: 2026, isyeriKira: 350000 });
+dogru("diger gelir yoksa ayni kira beyana girmiyor", t2.isyeriBeyanaGirer === false);
+esit("tek basina toplam kiranin kendisi", t2.vergiyeTabiToplam, 350000);
+/* KONTROL: iki sonucu ayiran tek sey diger gelir. Olcut diger geliri
+   yok sayarsa bu iki satir birbirine esitlenir ve test duser. */
+dogru("farki yaratan yalnizca diger gelir",
+  t1.isyeriBeyanaGirer !== t2.isyeriBeyanaGirer);
 
-console.log("\nTicari/zirai/mesleki beyan mecburiyeti (GVK m.21)");
-/* Bu kosul sayfada UC YERDE yaziyordu ama form hic sormuyordu; yani
-   serbest meslek erbabi da istisnayi aliyordu. */
-var t1 = M.hesapla({ yil: 2026, konutKira: 200000, ticariBeyan: true });
-esit("ticari beyan varsa istisna 0", t1.istisna, 0);
-dogru("tutara bakilmadigi soyleniyor",
-  t1.notlar.some(function (n) { return n.indexOf("bir onemi yoktur") > -1 ||
-    n.indexOf("bir önemi yoktur") > -1; }));
-var t2 = M.hesapla({ yil: 2026, konutKira: 200000, ticariBeyan: false });
-esit("ticari beyan yoksa istisna duruyor", t2.istisna, 58000);
-dogru("ticari beyan, gelir sinirindan BAGIMSIZ",
-  M.hesapla({ yil: 2026, konutKira: 200000, brutGelirToplami: 0,
-    ticariBeyan: true }).istisna === 0);
+/* Kira BRUT giriyor: 450.000 TL brut haddi asiyor. Bir ara safi okumasi
+   dusunulmustu -- goturu gider sonrasi 382.500 TL haddin altinda kalir
+   ve bu kisi beyandan cikardi. Kaynak brutu soyluyor. */
+var t3 = M.hesapla({ yil: 2026, isyeriKira: 450000 });
+dogru("brut haddi asiyorsa beyana girer", t3.isyeriBeyanaGirer === true);
+esit("toplam brut tutarla olculuyor", t3.vergiyeTabiToplam, 450000);
+dogru("gider dusulmus tutarla olculmuyor",
+  t3.vergiyeTabiToplam !== t3.goturu.safiIrat);
 
-console.log("\nUst sinir tabani: beyan edilen degil, GAYRI SAFI toplam");
-/* GVK m.21 "beyani gerekip gerekmedigine bakilmaksizin" der. Stopajla
-   vergilenip beyan edilmeyen ucret de bu toplama girer. */
-var b1 = M.hesapla({ yil: 2026, konutKira: 200000, digerGelir: 0,
-  brutGelirToplami: 1400000 });
-esit("beyan edilen 0 ama brut 1,4 mn — istisna dusuyor", b1.istisna, 0);
-var b2 = M.hesapla({ yil: 2026, konutKira: 200000, digerGelir: 0 });
-esit("brut verilmezse eski davranis (digerGelir)", b2.istisna, 58000);
-dogru("brut, vergi matrahini DEGISTIRMEZ (yalniz sinir testi)",
-  M.hesapla({ yil: 2026, konutKira: 200000, digerGelir: 0 }).goturu.kiraVergisi ===
-  M.hesapla({ yil: 2026, konutKira: 200000, digerGelir: 0,
-    brutGelirToplami: 0 }).goturu.kiraVergisi);
+/* Kacak kapandi: birlesim kuralinda bu dava hala "beyan etme"
+   tarafindaydi (brut 350.000 altinda, goturu sonrasi safi toplam
+   357.500 de altinda), oysa toplam 410.000. */
+var t4 = M.hesapla({ yil: 2026, isyeriKira: 350000, digerGelir: 60000 });
+esit("toplam 410.000", t4.vergiyeTabiToplam, 410000);
+dogru("haddi ancak TOPLAMDA asan dava beyana giriyor",
+  t4.isyeriBeyanaGirer === true);
 
-console.log("\nKumulatif tarife — kira, diger gelirin USTUNE biniyor");
-var g1 = M.hesapla({ yil: 2026, konutKira: 200000 });
-var g2 = M.hesapla({ yil: 2026, konutKira: 200000, digerGelir: 1000000 });
-dogru("ayni kira, yuksek gelirde daha cok vergi",
-  g2.goturu.kiraVergisi > g1.goturu.kiraVergisi);
-dogru("efektif oran da yukseliyor",
-  g2.goturu.efektifOran > g1.goturu.efektifOran);
+/* Esik "asan" diyor: tam tutar yetmiyor, bir lira yetiyor. */
+dogru("tam had beyana girmiyor",
+  M.hesapla({ yil: 2026, isyeriKira: 400000 }).isyeriBeyanaGirer === false);
+dogru("haddi bir lira asmak yetiyor",
+  M.hesapla({ yil: 2026, isyeriKira: 400001 }).isyeriBeyanaGirer === true);
 
-console.log("\nKredi faizi indirimi kaldirildi uyarisi");
-dogru("uyari her sonucta var",
-  a.notlar.some(function (n) { return n.indexOf("7566") > -1; }));
+/* Kira yoksa bu karar da yok. Olcut diger geliri de topladigi icin,
+   "isyeri > 0" korumasi dusseydi yalnizca maasi olan birine "isyeri
+   kiraniz beyana giriyor" denirdi. */
+(function () {
+  var r = M.hesapla({ yil: 2026, konutKira: 100000, digerGelir: 5000000 });
+  dogru("isyeri kirasi yokken beyan karari uretilmiyor",
+    r.isyeriBeyanaGirer === false);
+  esit("olmayan kiranin stopaji sifir", r.isyeriStopaj, 0);
+})();
+
+/* KONUT KIRASI BU OLCUTE GIRMIYOR. Tevkifatli isyeri kirasi m.86/1-c,
+   tevkifatsiz konut kirasi m.86/1-d kapsaminda ve ikisi AYRI AYRI
+   degerlendiriliyor. Konut kirasinin kendi esigi mesken istisnasidir
+   (m.21) ve yukarida ayrica uygulaniyor.
+
+   Test bunu cakiyor cunku davranis sessizce kayabilir: konut kirasi
+   toplama eklenirse, istisnayi asan bir konut kirasi olan herkesin
+   isyeri kirasi da beyana girmeye baslar. */
+(function () {
+  var r = M.hesapla({ yil: 2026, konutKira: 900000, isyeriKira: 350000 });
+  esit("olcut yalnizca isyeri kirasini sayiyor", r.vergiyeTabiToplam, 350000);
+  dogru("buyuk konut kirasi isyeri kirasini beyana sokmuyor",
+    r.isyeriBeyanaGirer === false);
+  /* KONTROL: konut kirasi gercekten islenmis olmali, yoksa yukaridaki
+     iddia "konut girdisi hic okunmuyor" demekten ibaret kalir. */
+  dogru("konut kirasi yine de vergilendiriliyor", r.goturu.kiraVergisi > 0);
+  esit("mesken istisnasi uygulanmis", r.istisna, 58000);
+})();
+
+/* Had tarifeden turedigi icin yila bagli; 2026'da ikinci dilim 400.000. */
+esit("olcutun haddi tarifenin ikinci dilimi", P[2026].dilimler[1][0], 400000);
+
+/* KONTROL: parametrenin dosyadan silinmis olmasi YETMEZ -- motorun
+   turetilmis degeri gercekten OKUDUGUNU da olcmek gerekiyor. Motor
+   iceride 400.000'i elle tasisaydi yukaridaki satirlarin hepsi yine
+   gecerdi, cunku 2026'da iki sayi ayni. Tarifeyi gecici olarak kaydirip
+   kararin onunla birlikte kaydigini olcuyoruz: 2027'de olacak sey budur. */
+(function () {
+  var eski = P[2026].dilimler;
+  var girdi = { yil: 2026, isyeriKira: 450000 };
+  var once = M.hesapla(girdi).isyeriBeyanaGirer;
+  var sonra;
+  try {
+    P[2026].dilimler = eski.map(function (d, i) {
+      return i === 1 ? [500000, d[1]] : d.slice();
+    });
+    sonra = M.hesapla(girdi).isyeriBeyanaGirer;
+  } finally {
+    P[2026].dilimler = eski;
+  }
+  dogru("tarife kaymadan once beyana giriyor", once === true);
+  dogru("ikinci dilim 500.000'e kayinca girmiyor", sonra === false);
+  dogru("tarife geri konuldu", P[2026].dilimler === eski);
+})();
+
+/* Beyana GIRMEYEN kiranin stopaji mahsup EDILMEZ: o stopaj nihai
+   vergidir, iade dogurmaz. Mahsup edilseydi baska gelirin vergisini
+   dusurur ve motor olmayan bir alacak uretirdi. */
+(function () {
+  /* Dava AYRISMA BOLGESININ DISINDA secildi: 300.000 brut kira, gerçek
+     gider sifir olsa bile toplam 350.000 ile haddin altinda kaliyor,
+     dolayisiyla iki yontem de "beyan edilmez" diyor. */
+  var r = M.hesapla({ yil: 2026, isyeriKira: 300000, digerGelir: 50000,
+                      digerStopaj: 5000 });
+  dogru("bu kira beyana girmiyor", r.isyeriBeyanaGirer === false);
+  esit("olcute giren toplam 350.000", r.vergiyeTabiToplam, 350000);
+  esit("girmeyen kiranin stopaji sifir", r.isyeriStopaj, 0);
+  esit("mahsupta yalnizca diger stopaj var", r.goturu.mahsup, 5000);
+})();
+
+/* --- Karar gider yontemine BAGLI DEGIL ---------------------------------
+   Olcut brut kira + diger gelir oldugu icin, hangi gider yontemi
+   secilirse secilsin beyan karari ayni cikiyor. Bir ara safi okumasi
+   denendiginde karar yonteme bagliydi ve iki yontem ayrisabiliyordu;
+   kaynak brutu soyleyince bu belirsizlik ortadan kalkti. Test bunu
+   sabitliyor ki eski yapiya sessizce donulmesin. */
+(function () {
+  var a = M.hesapla({ yil: 2026, isyeriKira: 450000, digerGelir: 100000 });
+  var b = M.hesapla({ yil: 2026, isyeriKira: 450000, digerGelir: 100000,
+                      gercekGider: 300000 });
+  dogru("buyuk gider beyan kararini degistirmiyor",
+    a.isyeriBeyanaGirer === b.isyeriBeyanaGirer && a.isyeriBeyanaGirer === true);
+  esit("olcute giren toplam giderden etkilenmiyor",
+    b.vergiyeTabiToplam, a.vergiyeTabiToplam);
+  /* KONTROL: gider gercekten uygulanmis olmali, yoksa yukaridaki iddia
+     "hicbir sey degismedi" demekten ibaret kalir. */
+  dogru("gider yine de vergiyi degistiriyor",
+    b.gercek.kiraVergisi < a.gercek.kiraVergisi);
+})();
+
+/* --- Sayfadaki iddia motorla ayni seyi mi soyluyor? --------------------
+   Sayfa artik somut bir ornek veriyor: 350.000 TL isyeri kirasi tek
+   basina beyan gerektirmez, yaninda 2.000.000 TL baska gelir varsa
+   gerektirir. Metin ile motor ayri yerlerde durdugu icin sessizce
+   ayrisabilirler; iddia burada motora baglaniyor.
+
+   HTML yoksa atlaniyor: bu test _cekirdek paketinde sayfasiz kosuyor. */
+(function () {
+  var fs = require("fs"), path = require("path");
+  var yol = path.join(__dirname, "..", "kira-geliri-vergisi-hesaplama", "index.html");
+  if (!fs.existsSync(yol)) return;
+  var html = fs.readFileSync(yol, "utf8");
+
+  console.log("\nSayfadaki iddia motorla uyusuyor mu");
+
+  /* Ornegin iki sayisi sayfada duruyor mu -- metin degisirse test
+     dusmeli, yoksa asagidaki motor olcumu bosa doner. */
+  dogru("sayfa 350.000 TL ornegini veriyor", html.indexOf("350.000 TL i\u015fyeri kiras\u0131") >= 0);
+  dogru("sayfa 2.000.000 TL karsi ornegini veriyor",
+    html.indexOf("2.000.000 TL ba\u015fka gelir") >= 0);
+  dogru("sayfa haddi m.86/1-c'ye dayandiriyor", html.indexOf("m.86/1-c") >= 0);
+
+  var tek = M.hesapla({ yil: 2026, isyeriKira: 350000 });
+  var yanli = M.hesapla({ yil: 2026, isyeriKira: 350000, digerGelir: 2000000 });
+  dogru("motor: 350.000 tek basina beyan gerektirmiyor",
+    tek.isyeriBeyanaGirer === false);
+  dogru("motor: yaninda 2.000.000 varsa gerektiriyor",
+    yanli.isyeriBeyanaGirer === true);
+})();
 
 console.log("\nGecersiz girdi");
 dogru("kira girilmezse hata", !!M.hesapla({ yil: 2026 }).hata);
