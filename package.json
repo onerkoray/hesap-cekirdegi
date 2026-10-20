@@ -1,6 +1,6 @@
 {
   "name": "hesap-cekirdegi",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Turkiye mevzuatina gore bordro, tazminat, emeklilik, kira geliri, vergi ve kredi hesaplari. Bagimliliksiz; tarayicida ve Node.js'te ayni kodla calisir. Payroll and tax calculation core for Turkish legislation - dependency-free and test-pinned.",
   "keywords": [
     "turkey",
@@ -21,7 +21,7 @@
     "turkish"
   ],
   "license": "MIT",
-  "author": "Koray Oner (https://korayoner.dev/)",
+  "author": "Koray Öner (https://korayoner.dev/hakkimda/)",
   "homepage": "https://korayoner.dev/bordro/",
   "repository": {
     "type": "git",
@@ -41,14 +41,18 @@
     "bordro",
     "emeklilik-tarihi",
     "emniyet",
+    "engelli-arac",
     "ev-kira",
     "fatura",
     "finans",
     "fire",
+    "iskur-guc",
     "kama",
     "kart-borcu",
     "kredi",
+    "mtv",
     "nakit-koprusu",
+    "otv",
     "ucret-kar-payi",
     "zam",
     "README.md",

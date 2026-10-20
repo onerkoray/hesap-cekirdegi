@@ -3,6 +3,7 @@
 [korayoner.dev](https://korayoner.dev/) üzerindeki hesaplama araçlarını çalıştıran
 bağımlılıksız çekirdek. Türkiye mevzuatına göre ücret bordrosu ve fatura tutarı
 hesaplar. Tarayıcıda ve Node.js'te aynı kodla çalışır.
+Geliştiren: [Koray Öner](https://korayoner.dev/hakkimda/).
 
 **Bu depo bir aynadır.** Kaynak, sitenin kendi deposudur; buraya
 `tools/cekirdek.py` ile üretilir. Katkı ve hata bildirimi için
@@ -12,7 +13,7 @@ hesaplar. Tarayıcıda ve Node.js'te aynı kodla çalışır.
 > legislation: gross-to-net salary, severance and notice pay, pension,
 > rental income tax, credit cost and more. No dependencies, no build
 > step; the same code runs in the browser and in Node.js. Legal
-> parameters are kept in one place per year and pinned by 1766
+> parameters are kept in one place per year and pinned by 2037
 > tests. MIT licensed.
 
 ## Kurulum
@@ -97,7 +98,7 @@ arşivi ve teklif→fatura dönüşümü.
 ## Testler
 
 ```
-node bordro/test.js                 # 173 test
+node bordro/test.js                 # 197 test
 node bordro/cikis-test.js           # 133 test
 node bordro/calisma-bicimi-test.js  # 77 test
 node kredi/test.js                  # 64 test
@@ -121,7 +122,7 @@ node finans/karar-test.js           # 45 test
 node finans/profil-kopru-test.js    # 47 test
 ```
 
-Toplam **1766 test**. Bordro tarafındaki en güçlü referans şudur: brüt
+Toplam **2037 test**. Bordro tarafındaki en güçlü referans şudur: brüt
 asgari ücret girildiğinde motorun ürettiği net, Asgari Ücret Tespit
 Komisyonu'nun ilan ettiği resmî net asgari ücrete eşit olmalıdır. Bu, tarife +
 SGK + istisna + damga zincirinin tamamını tek seferde doğrular ve kapsanan her
@@ -136,7 +137,7 @@ Hesapların adım adım açıklaması, kullanılan yasal parametreler ve dayanak
 
 ## Sürüm
 
-Bordro Motoru **1.2.0** · Kapsanan yıllar: ?-?
+Bordro Motoru **1.3.0** · Kapsanan yıllar: ?-?
 
 ## Lisans
 
