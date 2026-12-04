@@ -1,5 +1,8 @@
 # Hesap Çekirdeği
 
+<!-- project-logo -->
+<img src="brand/logo.svg" alt="Bordro Motoru logo" width="72">
+
 [korayoner.dev](https://korayoner.dev/) üzerindeki hesaplama araçlarını çalıştıran
 bağımlılıksız çekirdek. Türkiye mevzuatına göre ücret bordrosu ve fatura tutarı
 hesaplar. Tarayıcıda ve Node.js'te aynı kodla çalışır.
