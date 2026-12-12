@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Kullandığınız sürümü ve hesaplama dönemini belirtin. Mevzuat kaynaklarına ayrıca atıf yapın."
+title: "Hesap Çekirdeği"
+type: software
+authors:
+  - family-names: "Öner"
+    given-names: "Koray"
+    orcid: "https://orcid.org/0009-0005-8730-3577"
+repository-code: "https://github.com/onerkoray/hesap-cekirdegi"
+url: "https://korayoner.dev/bordro/"
+license: MIT
+abstract: "Türkiye mevzuatına göre bordro, tazminat, emeklilik, kira geliri ve kredi hesapları için bağımlılıksız JavaScript kütüphanesi."
