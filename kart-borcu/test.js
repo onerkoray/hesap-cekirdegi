@@ -1,4 +1,4 @@
-const assert = require('node:assert/strict');
+const assert = require('assert').strict;
 const rota = require('./hesap.js');
 const kart = require('./kart.js');
 

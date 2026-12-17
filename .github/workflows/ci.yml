@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [12, 24, 26]
+        node: ["12.22.12", 24, 26]
     name: npm test (Node.js ${{ matrix.node }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,4 +30,13 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
+      # Node 12 ships with English-only ICU. Keep the Turkish formatting tests intact.
+      - name: Load verified ICU 67 locale data
+        if: matrix.node == '12.22.12'
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsS --retry 2 -o icu.tgz https://registry.npmjs.org/icu4c-data/-/icu4c-data-0.67.2.tgz
+          test "$(openssl dgst -sha512 -binary icu.tgz | openssl base64 -A)" = "OIRiop+k1IVf4TBLEOj910duoO9NKwtJLwp++qWT6KT5gRziHNt+5gwhcGuTqRy++RTK2gLoAIbk8KYCNxW++g=="
+          tar -xOf icu.tgz package/icudt67l.dat > icudt67l.dat
+          echo "NODE_ICU_DATA=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - run: npm test

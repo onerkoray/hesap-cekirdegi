@@ -1,4 +1,4 @@
-const assert = require('node:assert/strict');
+const assert = require('assert').strict;
 const M = require('./hesap.js');
 const g = { satislar: Array(12).fill(100000), maliyetYuzde: 60, sabitGider: 20000, acilisNakit: 100000, tahsilatAy: 2, stokAy: 1, odemeAy: 0 };
 const r = M.hesapla(g);

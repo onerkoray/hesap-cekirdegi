@@ -1,5 +1,5 @@
 "use strict";
-var assert = require("node:assert/strict");
+var assert = require("assert").strict;
 var F = require("./kurallar.js");
 var n = 0;
 function check(name, fn) { fn(); n++; }
