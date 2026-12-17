@@ -142,6 +142,8 @@ Hesapların adım adım açıklaması, kullanılan yasal parametreler ve dayanak
 
 Bordro Motoru **1.3.0** · Kapsanan yıllar: ?-?
 
+1.3.0 kaynak kodu · Software Heritage [`swh:1:rev:cb55d7c96093dcf70167e1ffd3b84a5be27efdb8`](https://archive.softwareheritage.org/swh:1:rev:cb55d7c96093dcf70167e1ffd3b84a5be27efdb8/)
+
 ## Lisans
 
 MIT — bkz. [LICENSE](LICENSE).
